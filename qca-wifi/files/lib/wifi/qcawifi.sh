@@ -416,7 +416,8 @@ enable_qcawifi() {
 		case "$mode" in
 			sta)
 				config_get_bool nosbeacon "$device" nosbeacon
-				config_get wlanaddr "$device" wlanaddr
+				config_get qwrap_enable "$device" qwrap_enable 0
+				[ $qwrap_enable -gt 0 ] && wlanaddr="00:00:00:00:00:00"
 				;;
 			adhoc)
 				config_get_bool nosbeacon "$vif" sw_merge 1
