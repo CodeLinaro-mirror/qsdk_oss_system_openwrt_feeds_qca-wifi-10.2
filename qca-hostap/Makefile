@@ -6,7 +6,7 @@ PKG_NAME:=qca-hostap
 # This value is custom to this package
 # The first version will be used as a default and the other selectable
 # in the menuconfig
-PKG_VERSION:=10.2.2.86
+PKG_VERSION:=10.2.3.2
 PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.bz2
