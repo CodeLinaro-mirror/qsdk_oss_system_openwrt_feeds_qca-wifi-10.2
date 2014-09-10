@@ -125,6 +125,9 @@ hostapd_set_bss_options() {
 			[ -n "$wpa_strict_rekey"  ] && append "$var" "wpa_strict_rekey=$wpa_strict_rekey" "$N"
 			[ -n "$wpa_pair_rekey"   ] && append "$var" "wpa_ptk_rekey=$wpa_pair_rekey"    "$N"
 			[ -n "$wpa_master_rekey" ] && append "$var" "wpa_gmk_rekey=$wpa_master_rekey"  "$N"
+
+			config_get nasid "$vif" nasid
+			[ -n "$nasid" ] && append "$var" "nas_identifier=$nasid" "$N"
 		;;
 		*wpa*)
 			# required fields? formats?
