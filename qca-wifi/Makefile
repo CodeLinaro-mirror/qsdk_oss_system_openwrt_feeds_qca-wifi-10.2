@@ -7,7 +7,7 @@ PKG_NAME:=qca-wifi
 # This value is custom to this package
 # The first version will be used as a default and the other selectable
 # in the menuconfig
-PKG_VERSION:=10.2.3.12
+PKG_VERSION:=10.2.2.86
 PKG_RELEASE:=1
 
 PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(BUILD_VARIANT)/$(PKG_NAME)-$(PKG_VERSION)
@@ -69,8 +69,8 @@ QCAWLAN_MAKEOPTS+= \
 	ARCH=$(LINUX_KARCH) \
 	KERNELARCH=$(LINUX_KARCH) \
 	KERNELVER=$(LINUX_VERSION) \
-	FIRMWARE_REL_PATH=offload \
-	PERF_PWR_OFFLOAD_DIR_PATH=$(PKG_BUILD_DIR)/offload \
+	FIRMWARE_REL_PATH=firmware \
+	PERF_PWR_OFFLOAD_DIR_PATH=$(PKG_BUILD_DIR)/firmware \
 	QCA_NSS_INCLUDE=$(STAGING_DIR)/usr/include/qca-nss-drv \
 	KBUILDPATH=$(LINUX_SRC_DIR) \
 	KERNELPATH=$(LINUX_DIR)
@@ -142,11 +142,11 @@ endef
 QCAWLAN_HEADERS:= \
    adf/include/os/adf_os_types.h \
    asf/include/asf_amem.h \
-   offload/include/a_types.h \
-   offload/include/ol_params.h \
-   include/athdefs.h \
-   include/wal_dbg_stats.h \
-   offload/include/ol_txrx_stats.h \
+   firmware/host/include/a_types.h \
+   firmware/host/include/ol_params.h \
+   firmware/include/athdefs.h \
+   firmware/include/wal_dbg_stats.h \
+   firmware/host/include/ol_txrx_stats.h \
    include/ieee80211_defines.h \
    include/_ieee80211.h \
    include/ieee80211.h \
@@ -223,11 +223,11 @@ define Build/Compile
 	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/os/linux/tools \
 	        INSTALL_ROOT=$(PKG_BUILD_DIR)/root ath_tools wlanconfig)
 	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/offload/tools/systemtools/testcmd_tlv \
+	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/firmware/host/tools/systemtools/testcmd_tlv \
 		LIBS="$(TARGET_LDFLAGS)" \
-	        -f makefile.linux WORKAREA=$(PKG_BUILD_DIR)/offload WLAN_TOP=$(PKG_BUILD_DIR))
+	        -f makefile.linux WORKAREA=$(PKG_BUILD_DIR)/firmware WLAN_TOP=$(PKG_BUILD_DIR))
 	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/offload/os/linux/tools/athdiag)
+	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/firmware/host/os/linux/tools/athdiag)
 endef
 
 define KernelPackage/qca-wifi/install/Default
@@ -236,9 +236,9 @@ define KernelPackage/qca-wifi/install/Default
 	[ ! -d files-$(PKG_BRANCH) ] || \
 		$(CP) ./files-$(PKG_BRANCH)/* $(1)/
 	$(INSTALL_BIN) $(foreach tool,$(QCAWLAN_TOOL_LIST),$(PKG_BUILD_DIR)/os/linux/tools/$(tool)) $(1)/usr/sbin
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/offload/tools/systemtools/testcmd_tlv/Linux/athtestcmd $(1)/usr/sbin
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/offload/tools/systemtools/testcmd_tlv/Linux/*.so $(1)/usr/lib/wifi
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/offload/os/linux/tools/athdiag/athdiag $(1)/usr/sbin
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/firmware/host/tools/systemtools/testcmd_tlv/Linux/athtestcmd $(1)/usr/sbin
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/firmware/host/tools/systemtools/testcmd_tlv/Linux/*.so $(1)/usr/lib/wifi
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/firmware/host/os/linux/tools/athdiag/athdiag $(1)/usr/sbin
 endef
 
 #########################################################
