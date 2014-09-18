@@ -182,6 +182,14 @@ disable_qcawifi() {
 					kill "$(cat "/var/run/wifi-${dev}.pid")"
 				ifconfig "$dev" down
 				unbridge "$dev"
+			}
+		}
+	done
+
+	for dev in *; do
+		[ -f /sys/class/net/${dev}/parent ] && { \
+			local parent=$(cat /sys/class/net/${dev}/parent)
+			[ -n "$parent" -a "$parent" = "$device" ] && { \
 				wlanconfig "$dev" destroy
 			}
 		}
