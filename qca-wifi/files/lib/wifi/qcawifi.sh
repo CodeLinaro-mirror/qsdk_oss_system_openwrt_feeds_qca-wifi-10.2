@@ -407,9 +407,8 @@ enable_qcawifi() {
 	[ -n "$setHwaddr" ] && iwpriv "$phy" setHwaddr "$setHwaddr"
 
 	for vif in $vifs; do
-		local start_hostapd= vif_txpower= nosbeacon= wlanaddr=""
+		local vif_txpower= nosbeacon= wlanaddr=""
 		config_get ifname "$vif" ifname
-		config_get enc "$vif" encryption "none"
 		config_get eap_type "$vif" eap_type
 		config_get mode "$vif" mode
 
@@ -499,41 +498,6 @@ enable_qcawifi() {
 		config_get_bool countryie "$vif" countryie
 		[ -n "$countryie" ] && iwpriv "$ifname" countryie "$countryie"
 
-		case "$enc" in
-			none)
-				# If we're in open mode and want to use WPS, we
-				# must start hostapd
-				config_get_bool wps_pbc "$vif" wps_pbc 0
-				config_get config_methods "$vif" wps_config
-				[ "$wps_pbc" -gt 0 ] && append config_methods push_button
-				[ -n "$config_methods" ] && start_hostapd=1
-			;;
-			wep*)
-				case "$enc" in
-					*mixed*)  iwpriv "$ifname" authmode 4;;
-					*shared*) iwpriv "$ifname" authmode 2;;
-					*)        iwpriv "$ifname" authmode 1;;
-				esac
-				for idx in 1 2 3 4; do
-					config_get key "$vif" "key${idx}"
-					iwconfig "$ifname" enc "[$idx]" "${key:-off}"
-				done
-				config_get key "$vif" key
-				key="${key:-1}"
-				case "$key" in
-					[1234]) iwconfig "$ifname" enc "[$key]";;
-					*) iwconfig "$ifname" enc "$key";;
-				esac
-			;;
-			mixed*|psk*|wpa*|8021x)
-				start_hostapd=1
-				config_get key "$vif" key
-			;;
-			wapi*)
-				start_wapid=1
-				config_get key "$vif" key
-			;;
-		esac
 
 		case "$mode" in
 			sta|adhoc)
@@ -969,8 +933,52 @@ enable_qcawifi() {
 
 		config_get athnewind "$vif" athnewind
 		[ -n "$athnewind" ] && iwpriv "$vif" athnewind "$athnewind"
+	done
+
+	for vif in $vifs; do
+
+		local start_hostapd= start_wapid=
+
+		config_get ifname "$vif" ifname
+		config_get enc "$vif" encryption "none"
 
 		ifconfig "$ifname" up
+
+		case "$enc" in
+			none)
+				# If we're in open mode and want to use WPS, we
+				# must start hostapd
+				config_get_bool wps_pbc "$vif" wps_pbc 0
+				config_get config_methods "$vif" wps_config
+				[ "$wps_pbc" -gt 0 ] && append config_methods push_button
+				[ -n "$config_methods" ] && start_hostapd=1
+			;;
+			wep*)
+				case "$enc" in
+					*mixed*)  iwpriv "$ifname" authmode 4;;
+					*shared*) iwpriv "$ifname" authmode 2;;
+					*)        iwpriv "$ifname" authmode 1;;
+				esac
+				for idx in 1 2 3 4; do
+					config_get key "$vif" "key${idx}"
+					iwconfig "$ifname" enc "[$idx]" "${key:-off}"
+				done
+				config_get key "$vif" key
+				key="${key:-1}"
+				case "$key" in
+					[1234]) iwconfig "$ifname" enc "[$key]";;
+					*) iwconfig "$ifname" enc "$key";;
+				esac
+			;;
+			mixed*|psk*|wpa*|8021x)
+				start_hostapd=1
+				config_get key "$vif" key
+			;;
+			wapi*)
+				start_wapid=1
+				config_get key "$vif" key
+			;;
+		esac
 
 		#support nawds
 		config_get nawds_mode "$vif" nawds_mode
@@ -1019,6 +1027,8 @@ enable_qcawifi() {
 		# the latter doesn't exist
 		txpower="${txpower:-$vif_txpower}"
 		[ -z "$txpower" ] || iwconfig "$ifname" txpower "${txpower%%.*}"
+
+		config_get mode "$vif" mode
 
 		case "$mode" in
 			ap|wrap)
