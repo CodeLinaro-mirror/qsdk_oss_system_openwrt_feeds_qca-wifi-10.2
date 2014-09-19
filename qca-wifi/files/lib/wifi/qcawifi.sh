@@ -409,7 +409,6 @@ enable_qcawifi() {
 	for vif in $vifs; do
 		local vif_txpower= nosbeacon= wlanaddr=""
 		config_get ifname "$vif" ifname
-		config_get eap_type "$vif" eap_type
 		config_get mode "$vif" mode
 
 		case "$mode" in
