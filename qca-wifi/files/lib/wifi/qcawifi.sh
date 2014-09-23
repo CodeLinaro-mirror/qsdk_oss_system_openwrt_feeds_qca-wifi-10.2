@@ -938,7 +938,7 @@ enable_qcawifi() {
 		[ -n "$dscp_tid_map" ] && iwpriv "$ifname" set_dscp_tidmap $dscp_tid_map
 
 		config_get athnewind "$vif" athnewind
-		[ -n "$athnewind" ] && iwpriv "$vif" athnewind "$athnewind"
+		[ -n "$athnewind" ] && iwpriv "$ifname" athnewind "$athnewind"
 	done
 
 	for vif in $vifs; do
