@@ -423,8 +423,7 @@ enable_qcawifi() {
 			sta)
 				config_get_bool nosbeacon "$device" nosbeacon
 				config_get qwrap_enable "$device" qwrap_enable 0
-				config_get qwrap_dbdc_enable "$device" qwrap_dbdc_enable 0
-				[ $qwrap_enable -gt 0 -o $qwrap_dbdc_enable -gt 0 ] && wlanaddr="00:00:00:00:00:00"
+				[ $qwrap_enable -gt 0 ] && wlanaddr="00:00:00:00:00:00"
 				;;
 			adhoc)
 				config_get_bool nosbeacon "$vif" sw_merge 1
