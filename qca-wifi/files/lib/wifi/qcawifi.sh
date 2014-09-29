@@ -1111,11 +1111,7 @@ pre_qcawifi() {
 
 			fi
 
-			# Check for QWRAP enabled radios
-			eval "type qwrap_stop" >/dev/null 2>&1 && {
-				config_foreach qwrap_stop wifi-device
-			}
-
+			eval "type qwrap_teardown" >/dev/null 2>&1 && qwrap_teardown
 			eval "type icm_teardown" >/dev/null 2>&1 && icm_teardown
 			eval "type wpc_teardown" >/dev/null 2>&1 && wpc_teardown
 		;;
@@ -1181,10 +1177,8 @@ post_qcawifi() {
 				wpc_setup
 			}
 
-			# Check for QWRAP enabled radios
-			eval "type qwrap_start" >/dev/null 2>&1 && {
-				config_foreach qwrap_start wifi-device
-			}
+			eval "type qwrap_setup" >/dev/null 2>&1 && qwrap_setup
+
 		;;
 	esac
 }
