@@ -414,6 +414,9 @@ enable_qcawifi() {
 	config_get setHwaddr "$device" setHwaddr
 	[ -n "$setHwaddr" ] && iwpriv "$phy" setHwaddr "$setHwaddr"
 
+	config_get mcast_echo "$device" mcast_echo
+	[ -n "$mcast_echo" ] && iwpriv "$phy" mcast_echo "${mcast_echo}"
+
 	for vif in $vifs; do
 		local vif_txpower= nosbeacon= wlanaddr=""
 		config_get ifname "$vif" ifname
