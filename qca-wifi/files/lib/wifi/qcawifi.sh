@@ -1017,9 +1017,18 @@ enable_qcawifi() {
 		}
 		config_list_foreach "$vif" hmmc_add handle_hmmc_add
 
+		config_get mode "$vif" mode
+
+		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
+		config_get_bool isolate "$vif" isolate 0
+
+		if [ $ap_isolation_enabled -ne 0 ]; then
+			[ "$mode" = "wrap" ] && isolate=1
+		fi
+
 		local net_cfg bridge
 		net_cfg="$(find_net_config "$vif")"
-		[ -z "$net_cfg" ] || {
+		[ -z "$net_cfg" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
 			bridge="$(bridge_interface "$net_cfg")"
 			config_set "$vif" bridge "$bridge"
 			start_net "$ifname" "$net_cfg"
@@ -1037,17 +1046,8 @@ enable_qcawifi() {
 		txpower="${txpower:-$vif_txpower}"
 		[ -z "$txpower" ] || iwconfig "$ifname" txpower "${txpower%%.*}"
 
-		config_get mode "$vif" mode
-
 		case "$mode" in
 			ap|wrap)
-
-				config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
-				config_get_bool isolate "$vif" isolate 0
-
-				if [ $ap_isolation_enabled -ne 0 ]; then
-					[ "$mode" = "wrap" ] && isolate=1
-				fi
 
 				iwpriv "$ifname" ap_bridge "$((isolate^1))"
 
