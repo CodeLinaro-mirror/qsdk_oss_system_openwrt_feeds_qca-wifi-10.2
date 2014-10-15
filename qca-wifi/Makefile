@@ -151,6 +151,7 @@ QCAWLAN_HEADERS:= \
    include/_ieee80211.h \
    include/ieee80211.h \
    include/ieee80211_wnm_proto.h \
+   include/ieee80211_band_steering_api.h \
    include/if_upperproto.h \
    include/compat.h \
    include/wlan_opts.h \
