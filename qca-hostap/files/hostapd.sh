@@ -20,7 +20,7 @@ hostapd_set_bss_options() {
 	local var="$1"
 	local vif="$2"
 	local enc wep_rekey wpa_group_rekey wpa_strict_rekey wpa_pair_rekey wpa_master_rekey pid
-	local add_sha256_str ieee80211r_str enc_list
+	local add_sha256_str ieee80211r_str enc_list ctrl_interface
 
 	config_load wireless
 
@@ -38,7 +38,10 @@ hostapd_set_bss_options() {
 	config_get hwmode "$device" hwmode
 	config_get phy "$device" phy
 
-	append "$var" "ctrl_interface=/var/run/hostapd-$phy" "$N"
+	ctrl_interface=/var/run/hostapd-$phy
+	[ -d $ctrl_interface ] && rm -r $ctrl_interface
+
+	append "$var" "ctrl_interface=$ctrl_interface" "$N"
 
 	if [ "$ap_isolate" -gt 0 ]; then
 		append "$var" "ap_isolate=$ap_isolate" "$N"
