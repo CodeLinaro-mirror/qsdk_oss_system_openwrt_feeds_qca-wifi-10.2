@@ -134,6 +134,9 @@ load_qcawifi() {
 	config_get ol_vo_min_free qcawifi ol_vo_min_free
 	[ -n "$ol_vo_min_free" ] && append umac_args "OL_ACVOMinfree=$ol_vo_min_free"
 
+	config_get enable_max_clients qcawifi enable_max_clients
+	[ -n "$enable_max_clients" ] && append umac_args "enable_max_clients=$enable_max_clients"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
