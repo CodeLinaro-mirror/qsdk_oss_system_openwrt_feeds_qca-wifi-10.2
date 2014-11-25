@@ -952,6 +952,8 @@ enable_qcawifi() {
 		config_get perunit "$vif" perunit
 		[ -n "$perunit" ] && iwpriv "$ifname" perunit "${perunit}"
 
+		config_get enh_ind "$vif" enh_ind
+		[ -n "$enh_ind" ] && iwpriv "$ifname" enh-ind "$enh_ind"
 	done
 
 	for vif in $vifs; do
