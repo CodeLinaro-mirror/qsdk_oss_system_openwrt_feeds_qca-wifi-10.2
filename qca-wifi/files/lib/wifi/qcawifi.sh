@@ -137,6 +137,9 @@ load_qcawifi() {
 	config_get enable_max_clients qcawifi enable_max_clients
 	[ -n "$enable_max_clients" ] && append umac_args "enable_max_clients=$enable_max_clients"
 
+	config_get atf_mode qcawifi atf_mode
+	[ -n "$atf_mode" ] && append umac_args "atf_mode=$atf_mode"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
@@ -698,9 +701,6 @@ enable_qcawifi() {
 		config_get cca_thresh "$vif" cca_thresh
 		[ -n "$cca_thresh" ] && iwpriv "$ifname" cca_thresh "$cca_thresh"
 
-		config_get set11NRates "$vif" set11NRates
-		[ -n "$set11NRates" ] && iwpriv "$ifname" set11NRates "$set11NRates"
-
 		config_get set11NRetries "$vif" set11NRetries
 		[ -n "$set11NRetries" ] && iwpriv "$ifname" set11NRetries "$set11NRetries"
 
@@ -945,6 +945,13 @@ enable_qcawifi() {
 
 		config_get athnewind "$vif" athnewind
 		[ -n "$athnewind" ] && iwpriv "$ifname" athnewind "$athnewind"
+
+		config_get_bool commitatf "$vif" commitatf
+		[ -n "$commitatf" ] && iwpriv "$ifname" commitatf "${commitatf}"
+
+		config_get perunit "$vif" perunit
+		[ -n "$perunit" ] && iwpriv "$ifname" perunit "${perunit}"
+
 	done
 
 	for vif in $vifs; do
@@ -991,6 +998,9 @@ enable_qcawifi() {
 				config_get key "$vif" key
 			;;
 		esac
+
+		config_get set11NRates "$vif" set11NRates
+		[ -n "$set11NRates" ] && iwpriv "$ifname" set11NRates "$set11NRates"
 
 		#support nawds
 		config_get nawds_mode "$vif" nawds_mode
