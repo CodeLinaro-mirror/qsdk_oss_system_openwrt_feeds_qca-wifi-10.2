@@ -1132,6 +1132,7 @@ pre_qcawifi() {
 			eval "type qwrap_teardown" >/dev/null 2>&1 && qwrap_teardown
 			eval "type icm_teardown" >/dev/null 2>&1 && icm_teardown
 			eval "type wpc_teardown" >/dev/null 2>&1 && wpc_teardown
+			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd stop
 		;;
 	esac
 }
@@ -1196,6 +1197,10 @@ post_qcawifi() {
 			}
 
 			eval "type qwrap_setup" >/dev/null 2>&1 && qwrap_setup
+
+			# The init script will check whether lbd is actually
+			# enabled
+			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd start
 
 		;;
 	esac
