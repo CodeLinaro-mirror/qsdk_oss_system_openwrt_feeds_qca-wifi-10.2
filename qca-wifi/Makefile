@@ -7,12 +7,12 @@ PKG_SOURCE_PROTO:=git
 PKG_BRANCH:=master
 PKG_RELEASE:=1
 
+LOCAL_SRC:=$(TOPDIR)/qca/src/qca-wifi
 include $(INCLUDE_DIR)/local-development.mk
 ifeq ($(DUMP)$(PKG_VERSION),)
   PKG_REV:=$(shell git ls-remote $(PKG_SOURCE_URL) $(PKG_BRANCH) | cut -b -7)
   PKG_VERSION:=g$(PKG_REV)
 endif
-
 
 # This value is custom to this package
 # The first version will be used as a default and the other selectable
@@ -38,7 +38,7 @@ append_if_notnull=QCAWLAN_MAKEOPTS+=$(if $(call qstrip,$(1)),$(2),$(3))
 QCAWLAN_MODULE_LIST:=
 
 ifneq ($(BUILD_VARIANT),)
-QCAWLAN_MAKEOPTS:=$(shell cat profiles/config.wlan.$(subst -,.,$(BUILD_VARIANT)))
+QCAWLAN_MAKEOPTS:=$(shell cat $(LOCAL_SRC)/os/linux/configs/config.wlan.$(subst -,.,$(BUILD_VARIANT)))
 endif
 
 ifeq ($(ARCH),mips)
