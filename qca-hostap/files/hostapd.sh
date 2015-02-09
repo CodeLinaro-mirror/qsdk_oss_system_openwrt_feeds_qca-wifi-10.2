@@ -38,8 +38,8 @@ hostapd_set_bss_options() {
 	config_get hwmode "$device" hwmode
 	config_get phy "$device" phy
 
+	[ -f /var/run/hostapd-$phy/$ifname ] && rm /var/run/hostapd-$phy/$ifname
 	ctrl_interface=/var/run/hostapd-$phy
-	[ -d $ctrl_interface ] && rm -r $ctrl_interface
 
 	append "$var" "ctrl_interface=$ctrl_interface" "$N"
 
