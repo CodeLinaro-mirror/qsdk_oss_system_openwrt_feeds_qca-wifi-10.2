@@ -109,7 +109,7 @@ scan_qcawifi() {
 		*) echo "$device: Invalid mode combination in config"; return 1;;
 	esac
 
-	config_set "$device" vifs "${ap:+$ap }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
+	config_set "$device" vifs "${wrap:+$wrap }${sta:+$sta }${ap:+$ap }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
 }
 
 
