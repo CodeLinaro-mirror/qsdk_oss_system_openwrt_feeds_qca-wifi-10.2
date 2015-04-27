@@ -1225,7 +1225,7 @@ detect_qcawifi() {
 	load_qcawifi
 	config_load wireless
 	while :; do
-		config_get type "radio$devidx" type
+		config_get type "wifi$devidx" type
 		[ -n "$type" ] || break
 		devidx=$(($devidx + 1))
 	done
