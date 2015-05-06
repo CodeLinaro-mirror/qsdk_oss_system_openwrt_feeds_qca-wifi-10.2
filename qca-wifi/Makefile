@@ -5,6 +5,7 @@ include $(INCLUDE_DIR)/kernel.mk
 PKG_NAME:=qca-wifi
 PKG_SOURCE_PROTO:=git
 PKG_BRANCH:=master
+PKG_SOURCE_URL:=ssh://qca-git01.qualcomm.com:29418/wifi/$(PKG_NAME)-10.2.git
 PKG_RELEASE:=1
 
 LOCAL_SRC:=$(TOPDIR)/qca/src/qca-wifi
