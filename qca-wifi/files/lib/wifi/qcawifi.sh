@@ -426,6 +426,10 @@ enable_qcawifi() {
 	config_get mcast_echo "$device" mcast_echo
 	[ -n "$mcast_echo" ] && iwpriv "$phy" mcast_echo "${mcast_echo}"
 
+	config_get staDFSEnable "$device" staDFSEnable
+	[ -n "$staDFSEnable" ] && iwpriv "$phy" staDFSEnable "${staDFSEnable}"
+
+
 	for vif in $vifs; do
 		local vif_txpower= nosbeacon= wlanaddr=""
 		config_get ifname "$vif" ifname
