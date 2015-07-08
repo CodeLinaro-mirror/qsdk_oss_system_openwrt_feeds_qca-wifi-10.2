@@ -35,7 +35,7 @@ endef
 define Package/qca-hostap
   $(call Package/qca-hostap/Default)
   TITLE:=Hostap authenticator
-  DEPENDS:=kmod-qca-wifi @(!(PACKAGE_hostapd))
+  DEPENDS:=kmod-qca-wifi @(!(PACKAGE_hostapd)) +libnl-bf
   VARIANT:=default
 endef
 
@@ -78,7 +78,7 @@ endef
 
 define Package/qca-wpa-cli
   $(call Package/qca-hostap/Default)
-  DEPENDS:=@PACKAGE_qca-wpa-supplicant||PACKAGE_qca-wpa-supplicant-macsec
+  DEPENDS:=@PACKAGE_qca-wpa-supplicant||PACKAGE_qca-wpa-supplicant-macsec +librt
   TITLE:=WPA Supplicant command line interface
 endef
 
@@ -120,6 +120,10 @@ ifneq ($(LOCAL_TYPE),hostap)
   endif
 endif
 
+define Build/RunClean
+	$(MAKE) -C $(PKG_BUILD_DIR)/$(1) clean
+endef
+
 define Build/RunMake
 	CFLAGS="$(TARGET_CPPFLAGS) $(TARGET_CFLAGS)" \
 	$(MAKE) -C $(PKG_BUILD_DIR)/$(1) \
@@ -129,12 +133,16 @@ define Build/RunMake
 endef
 
 define Build/Compile/qca-hostap
+	$(FIND) $(PKG_BUILD_DIR) -name \*.o -or -name \*.a | $(XARGS) rm -f
+	$(call Build/RunClean,hostapd )
 	$(call Build/RunMake,hostapd, \
 		hostapd hostapd_cli \
 	)
 endef
 
 define Build/Compile/qca-supplicant
+	$(FIND) $(PKG_BUILD_DIR) -name \*.o -or -name \*.a | $(XARGS) rm -f
+	$(call Build/RunClean,wpa_supplicant )
 	$(call Build/RunMake,wpa_supplicant, \
 		wpa_cli wpa_supplicant \
 	)

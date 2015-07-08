@@ -1,10 +1,10 @@
 #
-# Copyright (c) 2014, The Linux Foundation. All rights reserved.
-# 
+# Copyright (c) 2015, The Linux Foundation. All rights reserved.
+#
 #  Permission to use, copy, modify, and/or distribute this software for any
 #  purpose with or without fee is hereby granted, provided that the above
 #  copyright notice and this permission notice appear in all copies.
-# 
+#
 #  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
 #  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
 #  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
@@ -13,6 +13,7 @@
 #  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 #  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #
+#
 
 local wps_possible config_methods
 
@@ -20,7 +21,7 @@ hostapd_set_bss_options() {
 	local var="$1"
 	local vif="$2"
 	local enc wep_rekey wpa_group_rekey wpa_strict_rekey wpa_pair_rekey wpa_master_rekey pid
-	local add_sha256_str ieee80211r_str enc_list ctrl_interface
+	local add_sha256_str ieee80211r_str enc_list
 
 	config_load wireless
 
@@ -85,6 +86,14 @@ hostapd_set_bss_options() {
 			*ccmp)
 				crypto="CCMP $crypto"
 			;;
+			*ccmp-256)
+				crypto="CCMP-256 $crypto"
+			;;
+			*gcmp)
+				crypto="GCMP $crypto"
+			;;
+			*gcmp-256)
+				crypto="GCMP-256 $crypto"
 		esac
 	done
 
@@ -96,7 +105,7 @@ hostapd_set_bss_options() {
 		crypto="CCMP"
 		;;
 		*mixed*)
-		crypto="TKIP CCMP"
+		[ -z "$crypto" ] && crypto="CCMP TKIP"
 		;;
 	esac
 
@@ -128,23 +137,20 @@ hostapd_set_bss_options() {
 			[ -n "$wpa_strict_rekey"  ] && append "$var" "wpa_strict_rekey=$wpa_strict_rekey" "$N"
 			[ -n "$wpa_pair_rekey"   ] && append "$var" "wpa_ptk_rekey=$wpa_pair_rekey"    "$N"
 			[ -n "$wpa_master_rekey" ] && append "$var" "wpa_gmk_rekey=$wpa_master_rekey"  "$N"
-
-			config_get nasid "$vif" nasid
-			[ -n "$nasid" ] && append "$var" "nas_identifier=$nasid" "$N"
 		;;
 		*wpa*)
 			# required fields? formats?
 			# hostapd is particular, maybe a default configuration for failures
 			config_get auth_server "$vif" auth_server
 			[ -z "$auth_server" ] && config_get auth_server "$vif" server
-			[ -n "$auth_server" ] && append "$var" "auth_server_addr=$auth_server" "$N"
+			append "$var" "auth_server_addr=$auth_server" "$N"
 			config_get auth_port "$vif" auth_port
 			[ -z "$auth_port" ] && config_get auth_port "$vif" port
 			auth_port=${auth_port:-1812}
 			append "$var" "auth_server_port=$auth_port" "$N"
 			config_get auth_secret "$vif" auth_secret
 			[ -z "$auth_secret" ] && config_get auth_secret "$vif" key
-			[ -n "$auth_secret" ] && append "$var" "auth_server_shared_secret=$auth_secret" "$N"
+			append "$var" "auth_server_shared_secret=$auth_secret" "$N"
 			config_get acct_server "$vif" acct_server
 			[ -n "$acct_server" ] && append "$var" "acct_server_addr=$acct_server" "$N"
 			config_get acct_port "$vif" acct_port
@@ -154,8 +160,6 @@ hostapd_set_bss_options() {
 			[ -n "$acct_secret" ] && append "$var" "acct_server_shared_secret=$acct_secret" "$N"
 			config_get eap_reauth_period "$vif" eap_reauth_period
 			[ -n "$eap_reauth_period" ] && append "$var" "eap_reauth_period=$eap_reauth_period" "$N"
-			config_get nasid "$vif" nasid
-			[ -n "$nasid" ] && append "$var" "nas_identifier=$nasid" "$N"
 			config_get wep_key_len_broadcast "$vif" wep_key_len_broadcast
 			config_get wep_key_len_unicast "$vif" wep_key_len_unicast
 			append "$var" "eapol_key_index_workaround=1" "$N"
@@ -203,7 +207,7 @@ hostapd_set_bss_options() {
 			# For Dynamic WEP 802.1x,maybe need more fields
 			config_get auth_server "$vif" auth_server
 			[ -z "$auth_server" ] && config_get auth_server "$vif" server
-			[ -n "$auth_server" ] && append "$var" "auth_server_addr=$auth_server" "$N"
+			append "$var" "auth_server_addr=$auth_server" "$N"
 			config_get auth_port "$vif" auth_port
 			[ -z "$auth_port" ] && config_get auth_port "$vif" port
 			auth_port=${auth_port:-1812}
@@ -213,19 +217,15 @@ hostapd_set_bss_options() {
 			config_get eap_reauth_period "$vif" eap_reauth_period
 			[ -n "$eap_reauth_period" ] && append "$var" "eap_reauth_period=$eap_reauth_period" "$N"
 			config_get wep_rekey "$vif" wep_rekey 300
-			config_get wep_key_len_broadcast "$vif" wep_key_len_broadcast 13
-			config_get wep_key_len_unicast "$vif" wep_key_len_unicast 13
 
-			config_get nasid "$vif" nasid
-			[ -n "$nasid" ] && append "$var" "nas_identifier=$nasid" "$N"
 			append "$var" "ieee8021x=1" "$N"
-			[ -n "$auth_secret" ] && append "$var" "auth_server_shared_secret=$auth_secret" "$N"
-			[ -n "$wep_rekey" ] && append "$var" "wep_rekey_period=$wep_rekey" "$N"
+			append "$var" "auth_server_shared_secret=$auth_secret" "$N"
+			append "$var" "wep_rekey_period=$wep_rekey" "$N"
 			append "$var" "eap_server=0" "$N"
 			append "$var" "eapol_version=2" "$N"
 			append "$var" "eapol_key_index_workaround=0" "$N"
-			append "$var" "wep_key_len_broadcast=$wep_key_len_broadcast" "$N"
-			append "$var" "wep_key_len_unicast=$wep_key_len_unicast" "$N"
+			append "$var" "wep_key_len_broadcast=13" "$N"
+			append "$var" "wep_key_len_unicast=13" "$N"
 			auth_algs=1
 			wpa=0
 			crypto=
@@ -240,6 +240,9 @@ hostapd_set_bss_options() {
 	[ -n "$crypto" ] && append "$var" "wpa_pairwise=$crypto" "$N"
 	[ -n "$wpa_group_rekey" ] && append "$var" "wpa_group_rekey=$wpa_group_rekey" "$N"
 	[ -n "$wpa_strict_rekey" ] && append "$var" "wpa_strict_rekey=$wpa_strict_rekey" "$N"
+
+	config_get nasid "$vif" nasid
+	[ -n "$nasid" ] && append "$var" "nas_identifier=$nasid" "$N"
 
 	config_get ssid "$vif" ssid
 	config_get bridge "$vif" bridge
@@ -328,6 +331,9 @@ hostapd_set_bss_options() {
 						append "$var" "assoc_sa_query_max_timeout=$ieee80211w_max_timeout" "$N"
 					[ -n "$ieee80211w_retry_timeout" ] && \
 						append "$var" "assoc_sa_query_retry_timeout=$ieee80211w_retry_timeout" "$N"
+					config_get group_mgmt_cipher "$vif" group_mgmt_cipher
+					[ -n "$group_mgmt_cipher" ] && \
+						append "$var" "group_mgmt_cipher=$group_mgmt_cipher" "$N"
 				}
 			;;
 		esac
@@ -358,17 +364,17 @@ hostapd_set_bss_options() {
 		config_get disable_dgaf "$vif" disable_dgaf
 		[ -n "$disable_dgaf" ] && append "$var" "disable_dgaf=$disable_dgaf" "$N"
 
-		add_hs20_operator_friendly_name() {
-			append "$var" "hs20_operator_friendly_name=${1}" "$N"
+		add_hs20_oper_friendly_name() {
+			append "$var" "hs20_oper_friendly_name=${1}" "$N"
 		}
 
-		config_list_foreach "$vif" hs20_oper_friendly_name add_hs20_operator_friendly_name
+		config_list_foreach "$vif" hs20_oper_friendly_name add_hs20_oper_friendly_name
 
-		add_hs20_connection_capability() {
-			append "$var" "hs20_connection_capability=${1}" "$N"
+		add_hs20_conn_capab() {
+			append "$var" "hs20_conn_capab=${1}" "$N"
 		}
 
-		config_list_foreach "$vif" hs20_conn_capab add_hs20_connection_capability
+		config_list_foreach "$vif" hs20_conn_capab add_hs20_conn_capab
 
 		config_get hs20_wan_metrics "$vif" hs20_wan_metrics
 		[ -n "$hs20_wan_metrics" ] && append "$var" "hs20_wan_metrics=$hs20_wan_metrics" "$N"
@@ -399,31 +405,25 @@ hostapd_set_bss_options() {
 		}
 		config_list_foreach "$vif" roaming_consortium add_roaming_consortium
 
-		# qca-hostapd.conf has a hs20 prefix for all the below params
-		add_hs20_venue_name() {
-			append "$var" "hs20_venue_name=${1}" "$N"
+		add_venue_name() {
+			append "$var" "venue_name=${1}" "$N"
 		}
-		config_list_foreach "$vif" venue_name add_hs20_venue_name
+		config_list_foreach "$vif" venue_name add_venue_name
 
 		config_get network_auth_type "$vif" network_auth_type
-		[ -n "$network_auth_type" ] && append "$var" "hs20_network_auth_type=$network_auth_type" "$N"
+		[ -n "$network_auth_type" ] && append "$var" "network_auth_type=$network_auth_type" "$N"
 		config_get ipaddr_type_availability "$vif" ipaddr_type_availability
-		[ -n "$ipaddr_type_availability" ] && append "$var" "hs20_ipaddr_type_availability=$ipaddr_type_availability" "$N"
+		[ -n "$ipaddr_type_availability" ] && append "$var" "ipaddr_type_availability=$ipaddr_type_availability" "$N"
 
 
-		add_hs20_domain_name() {
-			append "$var" "hs20_domain_name_list=${1}" "$N"
+		add_domain_name() {
+			append "$var" "domain_name=${1}" "$N"
 		}
 
-		config_list_foreach "$vif" domain_name add_hs20_domain_name
+		config_list_foreach "$vif" domain_name add_domain_name
 
 		config_get anqp_3gpp_cell_net "$vif" anqp_3gpp_cell_net
-		[ -n "$anqp_3gpp_cell_net" ] && append "$var" "hs20_3gpp_cellular_network=$anqp_3gpp_cell_net" "$N"
-
-		add_hs20_nai_realm() {
-			append "$var" "hs20_nai_realm_list=${1}" "$N"
-		}
-		config_list_foreach "$vif" nai_realm add_hs20_nai_realm
+		[ -n "$anqp_3gpp_cell_net" ] && append "$var" "anqp_3gpp_cell_net=$anqp_3gpp_cell_net" "$N"
 
 		config_get qos_map_set "$vif" qos_map_set
 		[ -n "$qos_map_set" ] && append "$var" "qos_map_set=$qos_map_set" "$N"
@@ -431,8 +431,52 @@ hostapd_set_bss_options() {
 		[ -n "$gas_frag_limit" ] && append "$var" "gas_frag_limit=$gas_frag_limit" "$N"
 		config_get gas_comeback_delay "$vif" gas_comeback_delay
 		[ -n "$gas_comeback_delay" ] && append "$var" "gas_comeback_delay=$gas_comeback_delay" "$N"
+		config_get hs20_deauth_req_timeout "$vif" hs20_deauth_req_timeout
+		[ -n "$hs20_deauth_req_timeout" ] && append "$var" "hs20_deauth_req_timeout=$hs20_deauth_req_timeout" "$N"
+
+		add_nai_realm() {
+			append "$var" "nai_realm=${1}" "$N"
+		}
+		config_list_foreach "$vif" nai_realm add_nai_realm
+
+		add_hs20_icon() {
+			append "$var" "hs20_icon=${1}" "$N"
+		}
+		config_list_foreach "$vif" hs20_icon add_hs20_icon
+
+		config_get osu_ssid "$vif" osu_ssid
+		[ -n "$osu_ssid" ] && append "$var" "osu_ssid=$osu_ssid" "$N"
+
+		add_osu_server_uri() {
+			[ -n "${1}" ] && append "$var" "osu_server_uri=${1}" "$N"
+		}
+		config_list_foreach "$vif" osu_server_uri add_osu_server_uri
+
+		add_osu_friendly_name() {
+			append "$var" "osu_friendly_name=${1}" "$N"
+		}
+		config_list_foreach "$vif" osu_friendly_name add_osu_friendly_name
+
+		config_get osu_nai "$vif" osu_nai
+		[ -n "$osu_nai" ] && append "$var" "osu_nai=$osu_nai" "$N"
+
+		config_get osu_method_list "$vif" osu_method_list
+		[ -n "$osu_method_list" ] && append "$var" "osu_method_list=$osu_method_list" "$N"
+
+		add_osu_icon() {
+			append "$var" "osu_icon=${1}" "$N"
+		}
+		config_list_foreach "$vif" osu_icon add_osu_icon
+
+		add_osu_service_desc() {
+			append "$var" "osu_service_desc=${1}" "$N"
+		}
+		config_list_foreach "$vif" osu_service_desc add_osu_service_desc
 
 	fi
+
+	config_get osen "$vif" osen
+	[ -n "$osen" ] && append "$var" "osen=$osen" "$N"
 
 	if [ "$ieee80211r" -gt 0 ]
 	then
@@ -450,17 +494,22 @@ hostapd_set_bss_options() {
 		config_get ft_over_ds "$vif" ft_over_ds
 		[ -n "$ft_over_ds" ] && append "$var" "ft_over_ds=$ft_over_ds" "$N"
 
-		config_get nasid "$vif" nasid
 		config_get nasid2 "$vif" nasid2
 		config_get ap_macaddr "$vif" ap_macaddr
 		config_get ap2_macaddr "$vif" ap2_macaddr
 		config_get ap2_r1_key_holder "$vif" ap2_r1_key_holder
 
-		[ -n "$nasid" ] && append "$var" "nas_identifier=$nasid" "$N"
 		append "$var" "r0kh=$ap_macaddr $nasid $kh_key_hex" "$N"
 		append "$var" "r0kh=$ap2_macaddr $nasid2 $kh_key_hex" "$N"
 		append "$var" "r1kh=$ap2_macaddr $ap2_r1_key_holder $kh_key_hex" "$N"
 	fi
+
+	config_get_bool wnm_sleep_mode "$vif" wnm_sleep_mode
+	[ -n "$wnm_sleep_mode" ] && append "$var" "wnm_sleep_mode=$wnm_sleep_mode" "$N"
+
+	config_get_bool bss_transition "$vif" bss_transition
+	[ -n "$bss_transition" ] && append "$var" "bss_transition=$bss_transition" "$N"
+
 }
 
 hostapd_set_log_options() {
@@ -531,11 +580,13 @@ hostapd_setup_vif() {
 	cat > /var/run/hostapd-$ifname.conf <<EOF
 driver=$driver
 interface=$ifname
-${channel:+channel=$channel}
+#${channel:+channel=$channel}
 $hostapd_cfg
 EOF
 	[ -z "${no_nconfig}" ] &&
 		echo ${hwmode:+hw_mode=${hwmode#11}} >> /var/run/hostapd-$ifname.conf
+
+	entropy_file=/var/run/entropy-$ifname.bin
 
 	# Run a single hostapd instance for all the radio's
 	# Enables WPS VAP TIE feature
@@ -544,12 +595,12 @@ EOF
 	if [ $wps_vap_tie_dbdc -ne 0 ]; then
 		echo -e "/var/run/hostapd-$ifname.conf \c\h" >> /tmp/hostapd_conf_filename
 	else
-		hostapd -P /var/run/wifi-$ifname.pid -B /var/run/hostapd-$ifname.conf
+		hostapd -P /var/run/wifi-$ifname.pid -B /var/run/hostapd-$ifname.conf -e $entropy_file
 
-		if [ -n "$wps_possible" -a -n "$config_methods" ]; then
-			pid=/var/run/hostapd_cli-$ifname.pid
-			hostapd_cli -i $ifname -P $pid -a /lib/wifi/wps-hostapd-update-uci -p /var/run/hostapd-$device -B
-		fi
+			if [ -n "$wps_possible" -a -n "$config_methods" ]; then
+				pid=/var/run/hostapd_cli-$ifname.pid
+				hostapd_cli -i $ifname -P $pid -a /lib/wifi/wps-hostapd-update-uci -p /var/run/hostapd-$device -B
+			fi
 	fi
 
 }

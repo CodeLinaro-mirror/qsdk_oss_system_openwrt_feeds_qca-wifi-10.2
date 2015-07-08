@@ -21,7 +21,7 @@ if [ "$ACTION" = "pressed" -a "$BUTTON" = "wps" ]; then
 	echo "WPS PUSH BUTTON EVENT DETECTED" > /dev/console
 	for dir in /var/run/hostapd-*; do
 		[ -d "$dir" ] || continue
-		for vap_dir in $dir/ath*; do
+		for vap_dir in $dir/ath* $dir/wlan*; do
 		[ -r "$vap_dir" ] || continue
 		hostapd_cli -i "${vap_dir#"$dir/"}" -p "$dir" wps_pbc
 		done

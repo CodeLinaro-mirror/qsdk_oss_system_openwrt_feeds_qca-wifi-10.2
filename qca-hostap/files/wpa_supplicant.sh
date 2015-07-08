@@ -1,5 +1,4 @@
 #
-#
 # Copyright (c) 2014, The Linux Foundation. All rights reserved.
 #
 #  Permission to use, copy, modify, and/or distribute this software for any
@@ -15,19 +14,43 @@
 #  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #
 
-
 wpa_supplicant_setup_vif() {
 	local vif="$1"
 	local driver="$2"
 	local key="$key"
 	local options="$3"
-	local freq=""
+	local freq="" crypto=""
 	[ -n "$4" ] && freq="frequency=$4"
 
 	# make sure we have the encryption type and the psk
 	[ -n "$enc" ] || {
 		config_get enc "$vif" encryption
 	}
+
+	enc_list=`echo "$enc" | sed "s/+/ /g"`
+
+	for enc_var in $enc_list; do
+		case "$enc_var" in
+			*tkip)
+				crypto="TKIP $crypto"
+				;;
+			*aes)
+				crypto="CCMP $crypto"
+				;;
+			*ccmp)
+				crypto="CCMP $crypto"
+				;;
+			*ccmp-256)
+				crypto="CCMP-256 $crypto"
+				;;
+			*gcmp)
+				crypto="GCMP $crypto"
+				;;
+			*gcmp-256)
+				crypto="GCMP-256 $crypto"
+		esac
+	done
+
 	[ -n "$key" ] || {
 		config_get key "$vif" key
 	}
@@ -47,7 +70,6 @@ wpa_supplicant_setup_vif() {
 	config_get_bool extap "$vif" extap 0
 
 	config_get device "$vif" device
-
 	config_get_bool qwrap_enable "$device" qwrap_enable 0
 
 	[ -z "$bridge" ] || [ "$mode" = ap ] || [ "$mode" = sta -a $wds -eq 1 ] || \
@@ -104,6 +126,10 @@ wpa_supplicant_setup_vif() {
 			else
 				passphrase="psk=\"${key}\""
 			fi
+
+			[ -n "$crypto" ] || crypto="CCMP"
+			pairwise="pairwise=$crypto"
+
 			case "$enc" in
 				*mixed*)
 					proto='proto=RSN WPA'
@@ -124,10 +150,12 @@ wpa_supplicant_setup_vif() {
 			config_get ca_cert "$vif" ca_cert
 			config_get eap_type "$vif" eap_type
 			ca_cert=${ca_cert:+"ca_cert=\"$ca_cert\""}
+
+			[ -n "$crypto" ] || crypto="CCMP"
+			pairwise="pairwise=$crypto"
+
 			case "$eap_type" in
 				tls)
-					pairwise='pairwise=CCMP'
-					group='group=CCMP'
 					config_get identity "$vif" identity
 					config_get client_cert "$vif" client_cert
 					config_get priv_key "$vif" priv_key
@@ -171,6 +199,13 @@ wpa_supplicant_setup_vif() {
 	esac
 
 	[ -n "$ieee80211w" ] && ieee80211w="ieee80211w=$ieee80211w"
+	case "$pairwise" in
+		*CCMP-256*) group="group=CCMP-256 GCMP-256 GCMP CCMP TKIP";;
+		*GCMP-256*) group="group=GCMP-256 GCMP CCMP TKIP";;
+		*GCMP*) group="group=GCMP CCMP TKIP";;
+		*CCMP*) group="group=CCMP TKIP";;
+		*TKIP*) group="group=TKIP";;
+	esac
 
 	config_get ifname "$vif" ifname
 	config_get bridge "$vif" bridge
@@ -198,6 +233,7 @@ wpa_supplicant_setup_vif() {
 	local ctrl_interface wait_for_wrap=""
 
 	if [ $qwrap_enable -ne 0 ]; then
+		ctrl_interface="/var/run/wpa_supplicant"
 		echo -e "/var/run/wpa_supplicant-$ifname.conf \c\h" >> /tmp/qwrap_conf_filename
 		wait_for_wrap="-W"
 	fi
@@ -205,7 +241,6 @@ wpa_supplicant_setup_vif() {
 	ctrl_interface="/var/run/wpa_supplicant-$ifname"
 
 	rm -rf $ctrl_interface
-
 	cat > /var/run/wpa_supplicant-$ifname.conf <<EOF
 ctrl_interface=$ctrl_interface
 $wps_config_methods
