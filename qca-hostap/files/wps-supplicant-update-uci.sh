@@ -31,9 +31,10 @@ get_psk() {
 	local count=
 	local conf=$1
 	local index=
-	count=$(awk 'BEGIN{FS="="} /psk=/ {print $0}' $conf |grep "psk=" |wc -l)
-	index=$(($count*2))
-	psk=$(awk 'BEGIN{ORS=""} /psk/ {print $0}' $conf | cut -f $index -d\")
+	# This finds the last PSK in the supplicant config and strips off leading
+	# and trailing quotes (if it has them). Generally the quotes are not there
+	# when doing WPS push button.
+	psk=$(awk 'BEGIN{FS="="} /psk=/ {print $0}' $conf |grep "psk=" |tail -n 1 | cut -f 2 -d= | sed -e 's/^"\(.*\)"/\1/')
 }
 
 local psk=
