@@ -426,8 +426,8 @@ enable_qcawifi() {
 	config_get mcast_echo "$device" mcast_echo
 	[ -n "$mcast_echo" ] && iwpriv "$phy" mcast_echo "${mcast_echo}"
 
-	config_get staDFSEnable "$device" staDFSEnable
-	[ -n "$staDFSEnable" ] && iwpriv "$phy" staDFSEnable "${staDFSEnable}"
+	config_get staDFSEn "$device" staDFSEn
+	[ -n "$staDFSEn" ] && iwpriv "$phy" staDFSEn "${staDFSEn}"
 
 
 	for vif in $vifs; do
