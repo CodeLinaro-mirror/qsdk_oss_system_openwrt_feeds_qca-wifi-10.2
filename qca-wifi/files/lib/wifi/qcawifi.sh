@@ -148,15 +148,25 @@ load_qcawifi() {
 		case ${mod} in
 			umac) [ -d /sys/module/${mod} ] || { \
 				insmod ${mod} ${umac_args} || { \
-					unload_qcawifi
-					return 1
+					sync
+					echo 3 > /proc/sys/vm/drop_caches
+					sleep 1
+					insmod ${mod} ${umac_args} || { \
+						unload_qcawifi
+						return 1
+					}
 				}
 			};;
 
 			*) [ -d /sys/module/${mod} ] || { \
 				insmod ${mod} || { \
-					unload_qcawifi
-					return 1
+					sync
+					echo 3 > /proc/sys/vm/drop_caches
+					sleep 1
+					insmod ${mod} || { \
+						unload_qcawifi
+						return 1
+					}
 				}
 			};;
 
@@ -426,8 +436,8 @@ enable_qcawifi() {
 	config_get mcast_echo "$device" mcast_echo
 	[ -n "$mcast_echo" ] && iwpriv "$phy" mcast_echo "${mcast_echo}"
 
-	config_get staDFSEnable "$device" staDFSEnable
-	[ -n "$staDFSEnable" ] && iwpriv "$phy" staDFSEnable "${staDFSEnable}"
+	config_get staDFSEn "$device" staDFSEn
+	[ -n "$staDFSEn" ] && iwpriv "$phy" staDFSEn "${staDFSEn}"
 
 
 	for vif in $vifs; do
