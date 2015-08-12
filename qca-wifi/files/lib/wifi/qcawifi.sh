@@ -143,6 +143,9 @@ load_qcawifi() {
 	config_get lteu_support qcawifi lteu_support
 	[ -n "$lteu_support" ] && append umac_args "lteu_support=$lteu_support"
 
+	config_get max_peers qcawifi max_peers
+	[ -n "$max_peers" ] && append umac_args "max_peers=$max_peers"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
