@@ -148,25 +148,15 @@ load_qcawifi() {
 		case ${mod} in
 			umac) [ -d /sys/module/${mod} ] || { \
 				insmod ${mod} ${umac_args} || { \
-					sync
-					echo 3 > /proc/sys/vm/drop_caches
-					sleep 1
-					insmod ${mod} ${umac_args} || { \
-						unload_qcawifi
-						return 1
-					}
+					unload_qcawifi
+					return 1
 				}
 			};;
 
 			*) [ -d /sys/module/${mod} ] || { \
 				insmod ${mod} || { \
-					sync
-					echo 3 > /proc/sys/vm/drop_caches
-					sleep 1
-					insmod ${mod} || { \
-						unload_qcawifi
-						return 1
-					}
+					unload_qcawifi
+					return 1
 				}
 			};;
 
