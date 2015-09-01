@@ -1,7 +1,6 @@
 #!/bin/sh
 #
 # Copyright (c) 2015, The Linux Foundation. All rights reserved.
-# Copyright (C) 2011 OpenWrt.org
 
 clear_cache() {
 	sync
