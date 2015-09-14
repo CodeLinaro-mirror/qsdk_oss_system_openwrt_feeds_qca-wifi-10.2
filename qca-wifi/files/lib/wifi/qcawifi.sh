@@ -143,6 +143,11 @@ load_qcawifi() {
 	config_get lteu_support qcawifi lteu_support
 	[ -n "$lteu_support" ] && append umac_args "lteu_support=$lteu_support"
 
+	if [ -f "/lib/clear_cache.sh" ]; then
+		. /lib/clear_cache.sh
+		clear_cache
+	fi
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
