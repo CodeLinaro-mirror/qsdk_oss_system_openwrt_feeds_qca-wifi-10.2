@@ -955,6 +955,9 @@ enable_qcawifi() {
 
 		config_get enh_ind "$vif" enh_ind
 		[ -n "$enh_ind" ] && iwpriv "$ifname" enh-ind "$enh_ind"
+
+		config_get osen "$vif" osen
+		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
 	done
 
 	for vif in $vifs; do
