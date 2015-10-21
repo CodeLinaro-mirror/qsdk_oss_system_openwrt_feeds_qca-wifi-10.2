@@ -140,6 +140,9 @@ load_qcawifi() {
 	config_get atf_mode qcawifi atf_mode
 	[ -n "$atf_mode" ] && append umac_args "atf_mode=$atf_mode"
 
+        config_get atf_msdu_desc qcawifi atf_msdu_desc
+        [ -n "$atf_msdu_desc" ] && append umac_args "atf_msdu_desc=$atf_msdu_desc"
+
 	config_get lteu_support qcawifi lteu_support
 	[ -n "$lteu_support" ] && append umac_args "lteu_support=$lteu_support"
 
