@@ -142,6 +142,12 @@ load_qcawifi() {
 
         config_get atf_msdu_desc qcawifi atf_msdu_desc
         [ -n "$atf_msdu_desc" ] && append umac_args "atf_msdu_desc=$atf_msdu_desc"
+	
+	config_get atf_peers qcawifi atf_peers
+        [ -n "$atf_peers" ] && append umac_args "atf_peers=$atf_peers"
+
+	config_get atf_max_vdevs qcawifi atf_max_vdevs
+        [ -n "$atf_max_vdevs" ] && append umac_args "atf_max_vdevs=$atf_max_vdevs"
 
 	config_get lteu_support qcawifi lteu_support
 	[ -n "$lteu_support" ] && append umac_args "lteu_support=$lteu_support"
