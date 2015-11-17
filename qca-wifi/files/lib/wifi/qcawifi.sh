@@ -966,7 +966,7 @@ enable_qcawifi() {
 				config_get_bool wps_pbc "$vif" wps_pbc 0
 				config_get config_methods "$vif" wps_config
 				[ "$wps_pbc" -gt 0 ] && append config_methods push_button
-				[ -n "$config_methods" ] && start_hostapd=1
+				start_hostapd=1
 			;;
 			wep*)
 				case "$enc" in
