@@ -1,0 +1,128 @@
+diff --git a/src/drivers/driver.h b/src/drivers/driver.h
+index ab5db1b..438f185 100644
+--- a/src/drivers/driver.h
++++ b/src/drivers/driver.h
+@@ -995,6 +995,17 @@ enum wnm_oper {
+ 	WNM_SLEEP_TFS_IE_DEL        /* AP delete the TFS IE */
+ };
+ 
++/* enum chan_width - Channel width definitions */
++enum chan_width {
++	CHAN_WIDTH_20_NOHT,
++	CHAN_WIDTH_20,
++	CHAN_WIDTH_40,
++	CHAN_WIDTH_80,
++	CHAN_WIDTH_80P80,
++	CHAN_WIDTH_160,
++	CHAN_WIDTH_UNKNOWN
++};
++
+ /**
+  * struct wpa_signal_info - Information about channel signal quality
+  */
+@@ -3240,7 +3251,16 @@ enum wpa_event_type {
+ 	 *
+ 	 * This event can be used to request a WNM operation to be performed.
+ 	 */
+-	EVENT_WNM
++	EVENT_WNM,
++
++	/**
++	* EVENT_DFS_CAC_STARTED - Notify that channel availability check has
++	* been started.
++	*
++	* This event indicates that channel availability check has been started
++	* on a DFS frequency by a driver that supports DFS Offload.
++	*/
++	EVENT_DFS_CAC_STARTED,
+ };
+ 
+ 
+@@ -3461,6 +3481,20 @@ union wpa_event_data {
+ 	} wnm;
+ 
+ 	/**
++	* struct dfs_event - Data for radar detected events
++	* @freq: Frequency of the channel in MHz
++	*/
++	struct dfs_event {
++		int freq;
++		int ht_enabled;
++		int chan_offset;
++		enum chan_width chan_width;
++		int cf1;
++		int cf2;
++		int timeout;
++	} dfs_event;
++
++	/**
+ 	 * struct ft_ies - FT information elements (EVENT_FT_RESPONSE)
+ 	 *
+ 	 * During FT (IEEE 802.11r) authentication sequence, the driver is
+diff --git a/src/drivers/driver_athr.c b/src/drivers/driver_athr.c
+index efa4fa6..9108694 100644
+--- a/src/drivers/driver_athr.c
++++ b/src/drivers/driver_athr.c
+@@ -535,6 +535,7 @@ driver_atheros_event_wireless_custom(struct driver_atheros_data *drv,
+ 			os_strstr(custom, " unicast ") != NULL;
+ 		/* TODO: parse parameters(?) */
+ 		wpa_supplicant_event(ctx, EVENT_MICHAEL_MIC_FAILURE, &data);
++
+ 	} else if (os_strncmp(custom, "ASSOCINFO(ReqIEs=", 17) == 0) {
+ 		char *spos;
+ 		int bytes;
+@@ -629,6 +630,19 @@ driver_atheros_event_wireless_custom(struct driver_atheros_data *drv,
+ 
+ 		wpa_supplicant_event(ctx, EVENT_WNM, &data);
+ #endif /* CONFIG_IEEE80211V */
++	} else if (os_strncmp(custom, "CAC.started", 11) == 0) {
++		char *cac;
++		cac = os_strstr(custom, "freq=");
++		if (cac) {
++			data.dfs_event.freq = atoi(cac+5);
++		}
++
++		cac = os_strstr(custom, "timeout=");
++		if (cac) {
++			data.dfs_event.timeout = atoi(cac+8);
++		}
++
++		wpa_supplicant_event(ctx, EVENT_DFS_CAC_STARTED, &data);
+ 	}
+ }
+ 
+diff --git a/wpa_supplicant/events.c b/wpa_supplicant/events.c
+index 399c3d6..fdb87c6 100644
+--- a/wpa_supplicant/events.c
++++ b/wpa_supplicant/events.c
+@@ -1494,6 +1494,14 @@ static int wpa_supplicant_assoc_update_ie(struct wpa_supplicant *wpa_s)
+ }
+ 
+ 
++static void wpa_supplicant_event_dfs_start(struct wpa_supplicant *wpa_s,
++			struct dfs_event *radar)
++{
++	wpa_printf(MSG_DEBUG, "DFS CAC started on  %d MHz timout %d",radar->freq,radar->timeout+10);
++	wpa_supplicant_req_auth_timeout(wpa_s, (radar->timeout+10), 0);
++}
++
++
+ static void wpa_supplicant_event_assoc(struct wpa_supplicant *wpa_s,
+ 				       union wpa_event_data *data)
+ {
+@@ -2768,6 +2776,12 @@ void wpa_supplicant_event(void *ctx, enum wpa_event_type event,
+ 		wpas_wps_start_pbc(wpa_s, NULL, 0);
+ #endif /* CONFIG_WPS */
+ 		break;
++	case EVENT_DFS_CAC_STARTED:
++		if (data) {
++		wpa_supplicant_event_dfs_start(wpa_s, &data->dfs_event);
++		}
++		wpa_msg(wpa_s, MSG_DEBUG, "EVENT_DFS_CAC_STARTED");
++		break;
+ 	default:
+ 		wpa_msg(wpa_s, MSG_INFO, "Unknown event %d", event);
+ 		break;
+-- 
+1.9.1
+
